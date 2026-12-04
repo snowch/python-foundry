@@ -1,0 +1,147 @@
+
+> python-foundry@1.0.0 test
+> node --test tests/*.test.mjs && python tests/native-course.py && python tests/tinydb-test.py && python tests/kernel-test.py
+
+✔ release contracts reject traversal, collisions and encoded paths (9.694516ms)
+✔ source ZIP uses UTF-8 names and real CRC fields (0.590286ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 93.117684
+checked first-program
+checked names
+checked arithmetic
+checked strings
+checked formatting
+checked input
+checked comparisons
+checked boolean-logic
+checked if
+checked elif
+checked for
+checked while
+checked break-continue
+checked lists
+checked index-slice
+checked list-mutation
+checked tuples
+checked dictionaries
+checked sets
+checked range
+checked enumerate
+checked zip
+checked nested-loops
+checked comprehensions
+checked sorting
+checked return-values
+checked arguments
+checked defaults
+checked scope
+checked function-boundaries
+checked recursion
+checked split-join
+checked normalizing-text
+checked unicode-bytes
+checked regular-expressions
+checked csv-data
+checked json-data
+checked paths
+checked write-files
+checked with-files
+checked file-errors
+checked dates
+checked decimal
+checked tracebacks
+checked try-except
+checked raise
+checked error-boundaries
+checked assertions
+checked unittest
+checked local-modules
+checked main-guard
+checked arguments-cli
+checked environments
+checked project-metadata
+checked type-hints
+checked classes
+checked dataclasses
+checked methods
+checked properties
+checked composition
+checked protocols
+checked inheritance
+checked custom-exceptions
+checked special-methods
+checked lambda
+checked dictionary-comprehensions
+checked unpacking
+checked pattern-matching
+checked copying
+checked mutable-defaults
+checked iterators
+checked generators
+checked decorators
+checked context-managers
+checked logging
+checked configuration
+checked sqlite-queries
+checked sql-parameters
+checked transactions
+checked test-doubles
+checked async-await
+checked async-gather
+checked async-cancel
+checked algorithmic-cost
+checked timing
+checked caching
+checked project-text
+checked project-ledger
+checked project-inventory
+checked project-cli
+checked project-sqlite
+checked project-async
+checked dsa-cost
+checked dsa-linear-search
+checked dsa-binary-search
+checked dsa-insertion-sort
+checked dsa-merge-sort
+checked dsa-two-pointers
+checked dsa-stack
+checked dsa-queue
+checked dsa-linked-list
+checked dsa-hash-table
+checked dsa-heap
+checked dsa-bst
+checked dsa-graph-model
+checked dsa-bfs
+checked dsa-dfs
+checked dsa-topological
+checked dsa-dijkstra
+checked dsa-dynamic-programming
+checked tdb-schema
+checked tdb-statements
+checked tdb-codec
+checked tdb-index-search
+checked tdb-index-split
+checked tdb-range
+checked tdb-snapshots
+checked tdb-transactions
+checked tdb-statement-errors
+checked tdb-journal
+checked tdb-corruption
+checked tdb-workspace
+PASS 122 starters, guided edits and practice solutions; reusable-function cases also pass
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.052s
+
+OK
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.010s
+
+OK
