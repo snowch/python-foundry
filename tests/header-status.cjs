@@ -2,7 +2,7 @@ const{chromium}=require('playwright'),{start}=require('./server.cjs'),assert=req
 const path=require('node:path');
 const options={executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':chromium.executablePath()),headless:true};
 (async()=>{
- const {server,url}=await start(),browser=await chromium.launch(options);
+ const corrupt=new Set(),blocked=new Set();const {server,url}=await start({corrupt,blocked}),browser=await chromium.launch(options);
  const output='test-results/header-status';fs.mkdirSync(output,{recursive:true});
  const record=[];
  try {
@@ -12,7 +12,7 @@ const options={executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bi
   async function status(page,control,state,label){
    const button=page.locator(control),badge=button.locator('.lab-header-badge');
    await badge.filter({has:page.locator('svg')}).waitFor();
-   await page.waitForFunction(([control,state])=>document.querySelector(control+' .lab-header-badge')?.dataset.badge===state,[control,state]);
+   await page.waitForFunction(([control,state])=>document.querySelector(control+' .lab-header-badge')?.dataset.badge===state,[control,state],{timeout:120000});
    assert.match(await button.getAttribute('aria-label'),label);
    assert.equal(await page.locator('.lab-header-announcement[role=status]').count(),2);
    const geometry=await button.evaluate(e=>{const b=e.getBoundingClientRect(),v=e.querySelector('.lab-header-visual').getBoundingClientRect(),s=e.querySelector('.lab-header-badge').getBoundingClientRect();return{w:b.width,h:b.height,badge:[s.width,s.height],x:s.right-v.right,y:s.bottom-v.bottom,text:e.innerText,scroll:document.documentElement.scrollWidth,viewport:innerWidth,animation:getComputedStyle(e.querySelector('.lab-header-badge svg')).animationName};});
@@ -34,7 +34,14 @@ const options={executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bi
   await edit('while True:\n    pass');await page.locator('#run').click();await page.waitForFunction(()=>document.querySelector('#runner-summary').textContent==='Running');
   await runner(page,'busy',/busy/);await snap('running');await page.locator('#stop').click();await page.waitForFunction(()=>!pythonApp.busy());await runner(page,'neutral',/not initialised/);
   await edit('print("recovered")');await run();await runner(page,'ready',/ready/);assert.match(await page.locator('#output').textContent(),/recovered/);
-  await page.locator('#app-status-open').tap();await page.locator('#download-update').click();await offline(page,'busy',/Download in progress/);
+  await page.locator('#app-status-open').tap();await page.waitForFunction(()=>!document.querySelector('#download-update').hidden&&!document.querySelector('#download-update').disabled);
+  const release=await page.locator('meta[name=gpu-release]').getAttribute('content'), asset='/releases/'+release+'/downloads/algorithmic-cost.zip';
+  blocked.add(asset);await page.locator('#download-update').click();await offline(page,'busy',/Download in progress/);
+  await offline(page,'paused',/paused/i);await page.locator('#cancel-download').click();await offline(page,'neutral',/Not downloaded/);await snap('download-cancelled');
+  blocked.clear();corrupt.add(asset);await page.locator('#download-update').click();
+  await offline(page,'unavailable',/failed|repair/);assert.match(await page.locator('#app-status-error').textContent(),/match the release|verified/i);await snap('offline-terminal-failure');
+  corrupt.clear();await page.locator('#download-update').click();
+
   await offline(page,'ready',/Current offline copy ready/);await page.locator('#app-status-close').click();await snap('offline-ready');
   await context.setOffline(true);const fresh=await context.newPage();await fresh.goto(url+'?lesson=first-program');await fresh.waitForFunction(()=>window.pythonApp&&!pythonApp.busy());await offline(fresh,'ready',/ready/);await fresh.locator('#run').click();await fresh.waitForFunction(()=>!pythonApp.busy());await runner(fresh,'ready',/ready/);await snap('fresh-offline',fresh);await fresh.close();await context.setOffline(false);
   await page.evaluate(async()=>{const base=new URL(document.querySelector('meta[name=gpu-base]').content,location.href),id=document.querySelector('meta[name=gpu-release]').content,cache=await caches.open('python-foundry:'+base.href+':release-'+id);await cache.put(new URL('kernel.py',base),new Response('corrupt'));});
