@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),{start}=require('./server.cjs'),assert=re
  };
  const a=await fixture('a'),b=await fixture('b');await fs.cp(a.root+'/releases/'+a.release.id,b.root+'/releases/'+a.release.id,{recursive:true});
  const current=dir+'/current';await fs.symlink(a.root,current);
- const corrupt=new Set(),{server,url}=await start({root:current,corrupt}),browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(require('node:fs').existsSync('/usr/bin/chromium')?'/usr/bin/chromium':chromium.executablePath()),headless:true});
+ const corrupt=new Set(),blocked=new Set(),{server,url}=await start({root:current,corrupt,blocked}),browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(require('node:fs').existsSync('/usr/bin/chromium')?'/usr/bin/chromium':chromium.executablePath()),headless:true});
  const evidence='test-results/header-status';await fs.mkdir(evidence,{recursive:true});
  try{
   const context=await browser.newContext({viewport:{width:390,height:900}});await context.addInitScript(()=>localStorage.setItem('python-foundry:runner-intro:1','1'));
@@ -22,7 +22,12 @@ const {chromium}=require('playwright'),{start}=require('./server.cjs'),assert=re
   await newer.locator('#app-status-open').click();
   const prior=async()=>{await newer.waitForFunction(()=>document.querySelector('#offline-status').textContent.includes('A different version is saved and ready to use offline.')&&document.querySelector('#app-status-open .lab-header-badge')?.dataset.badge==='ready',null,{timeout:60000});assert.match(await newer.locator('#app-status-open').getAttribute('aria-label'),/Different version saved offline/);};
   await prior();await newer.screenshot({path:evidence+'/prior-version-ready.png'});
-  corrupt.add('/releases/'+b.release.id+'/downloads/algorithmic-cost.zip');await newer.locator('#download-update').click();
+  blocked.add('/releases/'+b.release.id+'/downloads/algorithmic-cost.zip');await newer.locator('#download-update').click();
+  await newer.waitForFunction(()=>document.querySelector('#app-status-open .lab-header-badge')?.dataset.badge==='ready'&&/Different version saved offline.*paused/i.test(document.querySelector('#app-status-open').getAttribute('aria-label')),null,{timeout:120000});
+  await newer.screenshot({path:evidence+'/prior-version-paused-update.png'});
+  await newer.locator('#cancel-download').click();
+  await newer.waitForFunction(()=>document.querySelector('#app-status-open .lab-header-badge')?.dataset.badge==='ready'&&!/paused/i.test(document.querySelector('#app-status-open').getAttribute('aria-label')),null,{timeout:120000});
+  blocked.clear();corrupt.add('/releases/'+b.release.id+'/downloads/algorithmic-cost.zip');await newer.locator('#download-update').click();
   await newer.waitForFunction(()=>document.querySelector('#app-status-error').textContent.includes('did not match the release')&&!document.querySelector('#download-update').disabled,null,{timeout:60000});
   await prior();await newer.screenshot({path:evidence+'/prior-version-failed-update.png'});
   await context.setOffline(true);const old=await context.newPage();await old.goto(url+'?lesson=first-program');await old.waitForFunction(id=>document.querySelector('meta[name=gpu-release]')?.content===id&&window.pythonApp,a.release.id,{timeout:60000});
