@@ -1,0 +1,2 @@
+# Independent finding correction
+Exact implementation commit b0b1f7b42adb1a71c495ae2664d0d83d925ed14f, production build performed after commit; complete browser regression PASS. Real HTTP503 release download paused, explicit Cancel download returned neutral; actual HTTP200 mismatched release archive rejected, red availability and status text, successful retry after returning real bytes became green. Original runtime, repair, offline fresh execution, responsive and accessibility regressions also passed. No publication claim.
