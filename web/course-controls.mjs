@@ -7,20 +7,24 @@ let acknowledged=false;try{acknowledged=localStorage.getItem(introKey)==='1';}ca
 let actionLabel='Run code';
 let worker,pending,lastUsed=0,expiry,phase='Stopped',generation=0,origin;
 const button=document.querySelector('#code-runner-open'),summary=document.querySelector('#runner-summary');
+const availability=document.createElement('p');availability.className='lab-header-announcement';availability.setAttribute('role','status');document.body.append(availability);
 const dialog=document.createElement('dialog');dialog.id='code-runner-dialog';dialog.setAttribute('aria-labelledby','runner-title');
 dialog.innerHTML=`<div class="status-heading"><h2 id="runner-title">Code runner</h2><button type="button" data-close>Close</button></div><p data-state role="status">Stopped</p><p>Python and your Python program use this device’s CPU and memory. Keeping Python ready avoids loading it again between lessons. Your code, predictions, results and generated files are kept when the runner stops. A run is stopped after 30 seconds.</p><label for="runner-idle">Stop after this long without a run</label><select id="runner-idle">${choices.map(n=>`<option value="${n}">${n} minutes</option>`).join('')}</select><p class="runner-cpu-note">CPU use rises while running code. A ready worker keeps memory allocated. Browsers do not expose a reliable per-runner CPU percentage or total memory measurement.</p><div class="status-actions"><button type="button" class="primary" data-start>Start runner</button><button type="button" data-stop hidden>Free memory</button></div>`;
 document.body.append(dialog);
 const intro=document.createElement('dialog');intro.id='runner-intro';intro.setAttribute('aria-labelledby','runner-intro-title');intro.innerHTML='<h2 id="runner-intro-title">Code runs on your device</h2><p>Python and your Python program use this device’s CPU and memory. The runner stays ready between lessons to make later runs faster.</p><p data-time></p><p>Use <strong>Code runner</strong> in the header to change the time or free memory sooner. Your code, predictions, results and generated files are kept.</p><button type="button" class="primary" data-back>Continue run</button><button type="button" data-settings>Runner settings</button>';document.body.append(intro);
 const recovery=mountRuntimeRecovery({save:saveReadingState,beforeOpen(){const focus=intro.open?origin:dialog.open?button:document.activeElement;if(intro.open)intro.close('cancel');if(dialog.open)dialog.close();return focus;},runLabel:()=>actionLabel});
 export const runtimeRecovery=recovery;
-function state(value){phase=value;window.dispatchEvent(new CustomEvent('code-runner-state',{detail:value}));summary.textContent=value;dialog.querySelector('[data-state]').textContent=value;dialog.querySelector('[data-start]').hidden=!!worker;dialog.querySelector('[data-stop]').hidden=!worker;}
+function state(value){phase=value;summary.textContent=value;
+ const category=value==='Ready'?'ready':value==='Could not start'?'unavailable':worker||pending?'busy':'neutral';
+ if(button.dataset.runnerStatus!==category){const label={ready:'ready',busy:'busy',neutral:'not initialised',unavailable:'unavailable'}[category];button.dataset.runnerStatus=category;button.setAttribute('aria-label','Code runner: '+label);availability.textContent='Code runner: '+label;}
+ window.dispatchEvent(new CustomEvent('code-runner-state',{detail:value}));dialog.querySelector('[data-state]').textContent=value;dialog.querySelector('[data-start]').hidden=!!worker;dialog.querySelector('[data-stop]').hidden=!worker;}
 function touch(){lastUsed=Date.now();clearTimeout(expiry);if(worker&&!pending)expiry=setTimeout(checkIdle,minutes*60000);}
 function checkIdle(){if(worker&&!pending&&Date.now()-lastUsed>=minutes*60000)stopRunner('Stopped after inactivity');else if(worker&&!pending)expiry=setTimeout(checkIdle,Math.max(10,minutes*60000-(Date.now()-lastUsed)));}
 export function stopRunner(message='Stopped'){
  if(intro.open)intro.close('cancel');
  const job=pending;pending=null;generation++;clearTimeout(expiry);if(job)clearTimeout(job.timer);worker?.terminate();worker=null;state(message);job?.callback({type:'cancelled',message});
 }
-function failure(data){const job=pending;pending=null;clearTimeout(job?.timer);worker?.terminate();worker=null;state('Could not start');job?.callback(data);recovery.open();}
+function failure(data){const job=pending;pending=null;clearTimeout(expiry);clearTimeout(job?.timer);worker?.terminate();worker=null;state('Could not start');job?.callback(data);recovery.open();}
 function createWorker(){
  if(worker)return;worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});const instance=worker;
  worker.onerror=event=>{if(worker!==instance)return;event.preventDefault();failure({type:'error',startup:true,message:event.message||'Python worker could not start.'});};
@@ -38,9 +42,11 @@ function createWorker(){
 }
 function begin(data,callback){
  if(pending)throw Error('Another program is running. Stop it before starting another run.');
- clearTimeout(expiry);try{createWorker();}catch(error){failure({type:'error',startup:true,text:error.message});callback({type:'error',startup:true,text:error.message});return;}state('Starting');
+ clearTimeout(expiry);
+ // Own the operation before Worker construction or posting, which can fail synchronously.
  pending={callback,timer:setTimeout(()=>failure({type:'error',startup:true,text:'Python startup did not finish within two minutes. Check your connection and retry.'}),120000)};
- worker.postMessage(data);
+ try{createWorker();state('Starting');worker.postMessage(data);}
+ catch(error){failure({type:'error',startup:true,text:error.message});}
 }
 export async function execute(data,callback){
  if(pending)throw Error('Another program is running. Stop it before starting another run.');actionLabel=data.actionLabel||'Run code';
@@ -69,6 +75,7 @@ addEventListener('pagehide',()=>stopRunner());
 const theme=document.querySelector('#theme');
 function themeLabel(){theme.textContent=document.documentElement.dataset.theme==='dark'?'Light theme':'Dark theme';}themeLabel();
 theme.onclick=()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('python-foundry-theme',document.documentElement.dataset.theme);}catch{}themeLabel();};
+state('Stopped');
 export const runnerBusy=()=>!!pending||intro.open;
 // Observable identity is useful for verifying warm reuse without exposing memory claims.
 export const runnerIdentity=()=>({generation,ready:!!worker&&!pending,state:phase});
