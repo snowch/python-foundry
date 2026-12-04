@@ -80,6 +80,7 @@ function renderPractice(){
  $('solution-code').textContent=current.solutionFiles['main.py'];$('solution-note').textContent=current.answer;practiceEditor.setValue(practiceFiles['main.py'],[]);$('practice-solution').open=false;
 }
 function selectLesson(id,{focus=false}={}){
+ window.dispatchEvent(new Event('python-foundry:route'));
  const lesson=byId.get(id)||lessons[0],home=!id;
  $('lab-hub').hidden=!home;$('course-navigation-home').hidden=home;hubView();arrangeHubArt();
  if(current)storeState();if(busy||runnerBusy()||databaseWorkspace?.busy)stopRunner('Stopped for navigation');runId++;busy=false;current=lesson;const group=modules.find(g=>g.id===lesson.module);

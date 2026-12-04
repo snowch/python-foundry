@@ -9,10 +9,10 @@ self.onmessage=async({data})=>{
  if(running)return;running=true;
  try{
   if(!runtime){self.postMessage({type:'status',stage:'loading',text:'Loading Python…'});runtime=await prepare();}
-  if(data.type==='prepare'){self.postMessage({type:'ready'});return;}
+  if(data.type==='prepare'){self.postMessage({type:'ready',wasmBytes:runtime?._module?.HEAPU8?.buffer?.byteLength??null});return;}
   self.postMessage({type:'status',stage:'running',text:'Running Python…'});
   const result=await runProject(runtime,data.payload,value=>self.postMessage(value));
-  self.postMessage({type:'done',result});
+  self.postMessage({type:'done',result,wasmBytes:runtime?._module?.HEAPU8?.buffer?.byteLength??null});
  }catch(error){self.postMessage({type:'error',text:error.message,startup:!runtime});}
  finally{running=false;}
 };
